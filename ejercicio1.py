@@ -24,7 +24,7 @@ def validar_pais(pais):
     else:
         return True
 def validar_es_electrica(es_electrica):
-    if es_electrica == "s":
+    if es_electrica == "s" or es_electrica == "n":
         return True
     else:
         return False
@@ -49,11 +49,11 @@ def validar_precionuevo(precionuevo):
     else:
         return False
 def buscar_por_codigo(herramientas,codigo):
-    for codigo in herramientas:
-        if herramientas["Codigo herramienta"] == codigo:
-            return True
-        else:
-            return False
+    for i in range(len(herramientas)):
+        if herramientas[i]["Codigo herramienta"] == codigo:
+            return i
+    return -1
+    
 def mostrar_menu():
     print("===== MENU PRINCIPAL ======")
     print("1.- Unidades por categoría")
@@ -64,60 +64,73 @@ def mostrar_menu():
     print("6.- Salir")
     print("=================================")
 def leer_op(opcion):
-    try:
-        opcion = int(input("Escoja del 1 al 6 porfavor: "))
-        while opcion < 1 or opcion > 6:
-            print("Error, ingresa una opción válida....")
+    while True:
+        try:
             opcion = int(input("Escoja del 1 al 6 porfavor: "))
-    except ValueError:
-        print("Error, el valor o los valores ingresados no son válidos....")
+            if opcion >= 1 and opcion <= 6:
+                return opcion
+            else:
+                print("Error,ingrese una opción válida")
+        except ValueError:
+            print("Error, ingrese un valor entero válido....")
 def unidades_por_categoria(herramientas):
-    herramientas = []
     if len(herramientas) == 0:
         print("Error, no se ha encontrado herramientas....")
         return
     else:
+        categorias = []
         for herramienta in herramientas:
-            print(herramientas)
+            categoria = herramienta["Categoria"]
+            if categoria not in categorias:
+                total_unidades = 0
+                for producto in herramientas:
+                        if producto["Categoria"].lower() == categoria.lower():
+                            total_unidades += producto["Unidades"]
+                        print(f"Categoria: {categoria}")
+                        print(f"Unidades: {total_unidades}")
+                        print("=================================================")
+                        categorias.append(categoria)
 def busqueda_herramienta_por_rangodeprecio(herramientas,bodega, precio_minimo,precio_maximo):
-    try:
-        bodega = []
-        precio_minimo = int(input("Precio minimo: "))
-        precio_maximo = int(input("Precio maximo: "))
-        while not validar_precio(precio_minimo,precio_maximo):
-            print("Error, el precio minimo debe ser mayor o igual a cero y menor o igual que el precio maximo")
-            precio_minimo = int(input("Precio minimo: "))
-            precio_maximo = int(input("Precio maximo: "))
-            precio_final = precio_minimo <= precio_maximo
-        for producto in len(bodega):
-            if producto["Precio"] == precio_final:
-                print(f"Se ha encontrado el producto: {producto["Precio"]}")
-                return
-            else:
-                print("Producto no encontrado....")
-    except ValueError:
-        print("Error,ingrese valores enteros válidos.....")
+    encontrados = 0
+    if len(herramientas) == 0:
+        print("No existen herramientas registradas.....")
+        return
+    else:
+        for producto in herramientas:
+            if producto["Precio"] >= precio_minimo and producto["Precio"] <= precio_maximo:
+                print("Herramienta encontrada.....")
+                print(f"Codigo: {producto['Codigo herramienta']}")
+                print(f"Nombre: {producto['Nombre']}")
+                print(f"Categoria: {producto['Categoria']}")
+                print(f"Precio: ${producto['Precio']}")
+                print(f"Unidades: {producto['Unidades']}")
+                print("=======================================")
+                encontrados += 1
+        if encontrados == 0:
+                    print("Producto no encontrado.....")
 def actualizar_precioherramienta(bodega,codigo_herramienta,precionuevo):
-    while True:
-        for i in range(len(bodega)):
-            if bodega[i]["Codigo de la herramienta"] == codigo_herramienta:
-                precionuevo = int(input("Nuevo precio de la herramienta($): "))
-                while not validar_precionuevo(precionuevo):
-                    print("Error, ingrese un valor válido....")
-            else:
-                print("No existe el código, asi que el precio no puede ser actualizable....")
-                pregunta = input("¿Desea actualizar otro precio (s/n): ").lower()
-                if pregunta == "s":
-                    print("Se sigue actualizando precios....")
-                    continue
-                else:
-                    break
+    posicion = buscar_por_codigo(bodega,codigo_herramienta)
+    if posicion != -1:
+        while not validar_precionuevo(precionuevo):
+            print("Error, ingrese un valor válido.....")
+            try:
+                precionuevo = int(input("Nuevo precio de la herramienta: "))
+            except ValueError:
+                precionuevo = 0
+        bodega[posicion]["Precio"] = precionuevo
+        print("Precio actualizado correctamente....")
+    else:
+        print("No existe el código, asi que el precio no puede ser actualizado.....")
 def agregar_herramienta(herramientas,bodega):
-    bodega = []
-    herramientas = []
     codigo_herramienta = input("Codigo herramienta: ").upper()
     while not validar_codigoherramienta(codigo_herramienta):
         print("Error, intente nuevamente....")
+        codigo_herramienta = input("Codigo herramienta: ").upper()
+    while buscar_por_codigo(herramientas,codigo_herramienta) != -1:
+        print("Error, el codigo ya existe....")
+        codigo_herramienta = input("Codigo herramienta: ").upper()
+    while not validar_codigoherramienta(codigo_herramienta):
+        print("Error, intente nuevamente.....")
         codigo_herramienta = input("Codigo herramienta: ").upper()
     nombre = input("Nombre de la herramienta: ").strip()
     while not validar_nombre(nombre):
@@ -165,23 +178,15 @@ def agregar_herramienta(herramientas,bodega):
     herramientas.append(herramienta)
     bodega.append(herramienta)
 def eliminar_herramienta(herramientas,bodega,codigo):
-    herramientas = []
-    bodega = []
-    for i in range(len(herramientas)):
-        if herramientas[i]["Codigo herramienta"] == codigo:
-            print("Herramienta eliminada con éxito de 'herramientas'")
-            herramientas.pop(i)
-            return
+    posicion = buscar_por_codigo(herramientas,codigo)
+    if posicion != -1:
+        herramientas.pop(posicion)
+        posicion_bodega = buscar_por_codigo(bodega,codigo)
+        if posicion_bodega != -1:
+            bodega.pop(posicion_bodega)
+            print("Herramienta eliminada con éxito")
         else:
-            print("El código no existe....")
-    for i in range(len(bodega)):
-        if bodega[i]["Codigo herramienta"] == codigo:
-            print("Herramienta eliminada con éxito de 'bodega'")
-            bodega.pop(i)
-            return
-        else:
-            print("El código no existe en la bodega....")
-
+            print("El código no existe......")
 herramientas = []
 bodega = []
 opcion = 0
@@ -192,22 +197,27 @@ while opcion != 6:
         case 1:
             unidades_por_categoria(herramientas)
         case 2:
-            precio_minimo = int(input("Precio minimo: "))
-            precio_maximo = int(input("Precio maximo: "))
-            while not validar_precio(precio_minimo,precio_maximo):
-                print("Error, intente nuevamente....")
-            precio_minimo = int(input("Precio minimo: "))
-            precio_maximo = int(input("Precio maximo: "))
-            posicion = busqueda_herramienta_por_rangodeprecio(herramientas,precio_minimo,precio_maximo)
-            if posicion != -1:
-                print(f"Herramienta encontrada en la lista de herramientas: {herramientas} y en bodega: {bodega}")
-            else:
-                print("No se ha encontrado alguna herramienta, ya sea en la lista de herramientas o en bodega....")
+            try:
+                precio_minimo = int(input("Precio minimo: "))
+                precio_maximo = int(input("Precio maximo: "))
+                while not validar_precio(precio_minimo,precio_maximo):
+                    print("Error, intente nuevamente....")
+                    precio_minimo = int(input("Precio minimo: "))
+                    precio_maximo = int(input("Precio maximo: "))
+                busqueda_herramienta_por_rangodeprecio(herramientas,bodega,precio_minimo,precio_maximo)
+            except ValueError:
+                print("Error, ingrese valores enteros válidos.....")
         case 3:
-            actualizar_precioherramienta(bodega,codigo_herramienta,precionuevo)
+            codigo_herramienta = input("Codigo herramienta: ").strip().upper()
+            try:
+                precionuevo = int(input("Nuevo precio: "))
+                actualizar_precioherramienta(bodega,codigo_herramienta, precionuevo)
+            except ValueError:
+                print("Error,ingrese un nuevo precio válido....")
         case 4:
-            agregar_herramienta(herramientas)
+            agregar_herramienta(herramientas,bodega)
         case 5:
+            codigo = input("Codigo herramienta: ").strip().upper()
             eliminar_herramienta(herramientas,bodega,codigo)
         case 6:
             salir = input("Desea salir del programa? (s/n): ").lower()
